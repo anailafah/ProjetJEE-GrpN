@@ -2,7 +2,7 @@
 --
 -- Host: 127.0.0.1    Database: gestion_assurance
 -- ------------------------------------------------------
--- Server version	8.0.46-0ubuntu0.24.04.4
+-- Server version	8.0.46-0ubuntu0.24.04.5
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -15,6 +15,13 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
+CREATE USER IF NOT EXISTS 'assurance_app'@'localhost'
+IDENTIFIED BY 'JEEgrp_N!1';
+
+GRANT ALL PRIVILEGES ON gestion_assurance.*
+TO 'assurance_app'@'localhost';
+
+FLUSH PRIVILEGES;
 --
 -- Table structure for table `commentaires_sinistre`
 --
@@ -76,7 +83,7 @@ CREATE TABLE `contrats` (
   KEY `type_assurance_id` (`type_assurance_id`),
   CONSTRAINT `contrats_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `utilisateurs` (`id`),
   CONSTRAINT `contrats_ibfk_2` FOREIGN KEY (`type_assurance_id`) REFERENCES `types_assurance` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -131,7 +138,7 @@ CREATE TABLE `garanties` (
   `montant_maximal` decimal(12,2) DEFAULT NULL,
   `actif` tinyint(1) DEFAULT '1',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -173,13 +180,10 @@ CREATE TABLE `sinistres` (
   `statut` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DECLARE',
   `montant_demande` decimal(12,2) DEFAULT NULL,
   `montant_indemnisation` decimal(12,2) DEFAULT NULL,
-  `garantie_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `numero_sinistre` (`numero_sinistre`),
   KEY `contrat_id` (`contrat_id`),
-  KEY `garantie_id` (`garantie_id`),
-  CONSTRAINT `sinistres_ibfk_1` FOREIGN KEY (`contrat_id`) REFERENCES `contrats` (`id`),
-  CONSTRAINT `sinistres_ibfk_garantie` FOREIGN KEY (`garantie_id`) REFERENCES `garanties` (`id`)
+  CONSTRAINT `sinistres_ibfk_1` FOREIGN KEY (`contrat_id`) REFERENCES `contrats` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -216,7 +220,7 @@ CREATE TABLE `types_assurance` (
   `actif` tinyint(1) DEFAULT '1',
   PRIMARY KEY (`id`),
   UNIQUE KEY `nom` (`nom`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -245,7 +249,7 @@ CREATE TABLE `utilisateurs` (
   UNIQUE KEY `email` (`email`),
   UNIQUE KEY `matricule` (`matricule`),
   CONSTRAINT `chk_type_utilisateur` CHECK ((`type_utilisateur` in (_utf8mb4'CLIENT',_utf8mb4'AGENT',_utf8mb4'ADMIN')))
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -257,4 +261,4 @@ CREATE TABLE `utilisateurs` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-14 14:07:20
+-- Dump completed on 2026-11-29 20:00:52
