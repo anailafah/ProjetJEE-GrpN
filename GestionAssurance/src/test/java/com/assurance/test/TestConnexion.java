@@ -1,6 +1,8 @@
-package com.assurance.util;
+package com.assurance.test;
 
 import java.sql.Connection;
+
+import com.assurance.util.DatabaseConnection;
 
 public class TestConnexion {
 

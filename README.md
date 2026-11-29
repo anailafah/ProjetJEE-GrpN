@@ -2,43 +2,75 @@
 
 ## 1. Présentation du projet
 
-**GestionAssurance** est une application web de gestion des contrats et des services d'assurance, développée en Java JEE.
+**GestionAssurance** est une application web de gestion des contrats et des services d'assurance, développée en Java JEE (projet ING2 GSI, 2026-2027).
 
-Elle permet de gérer les utilisateurs, les contrats d'assurance, les garanties, les sinistres et les paiements selon trois rôles principaux : administrateur, agent et client.
+Elle gère le cycle de vie des clients, contrats, garanties, sinistres et paiements d'une compagnie d'assurance selon trois rôles : administrateur, agent et client. Elle propose aussi un assistant IA pour les clients et un tableau de bord statistique.
 
-### Fonctionnalités principales
+### Fonctionnalités
 
-- **Administrateur :** gestion des utilisateurs, des rôles et des types d'assurance, consultation des contrats et des sinistres, statistiques globales.
-- **Agent :** gestion des contrats, des garanties, consultation des clients, traitement des sinistres et enregistrement des paiements.
-- **Client :** création de compte, consultation des contrats et garanties, déclaration et suivi des sinistres, consultation des paiements.
+**Client**
+- Création de compte, connexion, modification du profil
+- Consultation de ses contrats, garanties, paiements et échéances
+- Demande de souscription d'un contrat et suivi des demandes
+- Déclaration d'un sinistre avec pièces justificatives, suivi de son état
+- Assistant IA (Gemini) qui répond à partir du dossier du client : contrats actifs, garanties, dernier sinistre, documents à fournir…
 
-## 2. Technologies utilisées
+**Agent d'assurance**
+- Consultation et recherche des clients et des contrats
+- Création, modification, activation, suspension, réactivation, résiliation et renouvellement des contrats ; validation ou refus des demandes
+- Gestion des garanties (création, modification, activation / désactivation)
+- Traitement des sinistres : changement de statut, commentaires, indemnisation (limitée par le plafond de la garantie)
+- Génération des échéances, enregistrement et validation des paiements
+- Statistiques
+
+**Administrateur**
+- Gestion des utilisateurs et des rôles
+- Gestion des types d'assurance
+- Consultation de tous les contrats et sinistres
+- Tableau de bord global : statistiques clients, contrats et financières
+
+## 2. Architecture
+
+Architecture MVC en couches :
+
+| Couche | Package / dossier | Rôle |
+|---|---|---|
+| Modèle | `com.assurance.model` | Entités Hibernate (Utilisateur → Client / Agent / Administrateur, Contrat, TypeAssurance, Garantie, Sinistre, Paiement, Echeance…) |
+| DAO | `com.assurance.dao` | Accès aux données (Hibernate, JDBC pour les statistiques) |
+| Service | `com.assurance.service` | Règles métier et validation des données |
+| Contrôleur | `com.assurance.controller` | Servlets, organisées par rôle (`client/`, `agent/`, `admin/`) |
+| Filtre | `com.assurance.filter` | `AuthFilter` : contrôle d'accès par rôle sur `/client/*`, `/agent/*`, `/admin/*` |
+| Vue | `src/main/webapp` | JSP + JSTL, CSS, JavaScript |
+
+La conception (MCD) se trouve à la racine du dépôt : `mcd v1.drawio` (source draw.io), `mcdJEE.png` et `mcdProjetJEE.png`.
+
+## 3. Technologies utilisées
 
 | Technologie | Utilisation |
 |---|---|
 | Java 21 | Langage de programmation |
-| Jakarta EE | Développement web |
+| Jakarta EE 10 | Développement web |
 | Jakarta Servlet 6 | Gestion des requêtes HTTP |
-| JSP | Interfaces utilisateur |
-| Hibernate 6.4 | Mapping objet-relationnel |
+| JSP + JSTL 3 | Interfaces utilisateur |
+| Hibernate 6.4 + JDBC | Mapping objet-relationnel, statistiques |
 | MySQL 8 | Base de données |
 | Maven | Gestion des dépendances et compilation |
 | Apache Tomcat 11 | Serveur d'applications |
 | BCrypt | Hachage des mots de passe |
-| Google Gemini API | Assistant IA |
+| Google Gemini API (`google-genai`) | Assistant IA |
 
-## 3. Prérequis
+## 4. Prérequis
 
 Avant d'installer le projet, il faut disposer des logiciels suivants :
 
 - JDK 21
-- Eclipse IDE avec les outils Java et Jakarta EE
-- Apache Tomcat 11
+- Eclipse IDE for Enterprise Java and Web Developers
+- Apache Tomcat 11 (ou 10.1)
 - MySQL Server 8
 - MySQL Workbench (recommandé)
 - Maven
 
-## 4. Récupération du projet
+## 5. Récupération du projet
 
 Cloner le dépôt GitHub :
 
@@ -74,7 +106,7 @@ Les pages JSP se trouvent dans :
 GestionAssurance/src/main/webapp
 ```
 
-## 5. Installation de la base de données MySQL
+## 6. Installation de la base de données MySQL
 
 ### Étape 1 : Créer la base
 
@@ -103,11 +135,19 @@ GestionAssurance/database/schema.sql
 
 Ce fichier crée les tables nécessaires au fonctionnement de l'application.
 
+En ligne de commande, la même étape se fait avec :
+
+```bash
+mysql -u root -p gestion_assurance < GestionAssurance/database/schema.sql
+```
+
 **Attention :** le script contient des commandes `DROP TABLE IF EXISTS`. Il est destiné à une installation neuve et peut supprimer les tables et les données existantes.
 
-### Étape 3 : Appliquer la migration des sinistres
+### Étape 3 : Migrations (ancienne base uniquement)
 
-Exécuter le fichier :
+Les fichiers `migration_*.sql` ne servent qu'à mettre à jour une **ancienne** base. Une base créée avec `schema.sql` n'en a pas besoin.
+
+Si Hibernate signale que la colonne `garantie_id` de la table `sinistres` est manquante, exécuter une seule fois :
 
 ```text
 GestionAssurance/database/migration_sinistres_garantie.sql
@@ -115,9 +155,7 @@ GestionAssurance/database/migration_sinistres_garantie.sql
 
 Cette migration ajoute la relation entre les sinistres et les garanties utilisées pour leur indemnisation.
 
-La migration doit être appliquée une seule fois sur une base qui ne contient pas encore cette colonne.
-
-## 6. Configuration de la connexion MySQL
+## 7. Configuration de la connexion MySQL
 
 La connexion à la base de données est configurée dans deux fichiers :
 
@@ -173,19 +211,23 @@ Dans `hibernate.cfg.xml`, conserver :
 
 Cette configuration permet à Hibernate de vérifier la structure de la base sans créer ou supprimer les tables.
 
-## 7. Importation des données de démonstration
+### Vérifier la connexion
 
-Le dossier `database` contient notamment :
+Clic droit sur `src/test/java/com/assurance/test/TestConnexion.java` > **Run As → Java Application**. Le programme affiche si la connexion à MySQL fonctionne.
+
+## 8. Données de départ et de démonstration
+
+Le dossier `GestionAssurance/database` contient notamment :
 
 - `schema.sql` : création des tables.
-- `donnees_initiales.sql` : données initiales.
+- `donnees_initiales.sql` : données de départ (types d'assurance, garanties).
 - `donnees_demo_gestion_assurance.sql` : jeu de données de démonstration.
 
-Pour importer les données de démonstration :
+Pour importer un de ces fichiers :
 
 1. Ouvrir MySQL Workbench.
 2. Sélectionner la base `gestion_assurance`.
-3. Ouvrir le fichier `donnees_demo_gestion_assurance.sql`.
+3. Ouvrir le fichier.
 4. Exécuter le script avec l'icône éclair.
 
 **Attention :** le script de démonstration contient des commandes `TRUNCATE TABLE`. Il vide plusieurs tables avant d'insérer les nouvelles données. Il faut donc l'utiliser uniquement sur une base de démonstration dont les anciennes données peuvent être supprimées.
@@ -205,40 +247,39 @@ Les quatre comptes utilisent le même mot de passe :
 
 Les mots de passe sont stockés sous forme de hash BCrypt dans la base de données.
 
-## 8. Création d'un compte administrateur
+## 9. Création des comptes sans les données de démonstration
 
-Le projet contient une classe permettant de créer un compte administrateur initial :
+Les clients créent leur compte depuis la page d'inscription. Les comptes du personnel se créent avec les outils du package `com.assurance.util` :
 
-```text
-com.assurance.util.CreerCompteInitial
-```
+| Outil | Crée |
+|---|---|
+| `CreerCompteInitial` | Un administrateur (nom, email, mot de passe saisis dans la console) |
+| `CreerAdmin` | Un administrateur de démonstration |
+| `CreerCompteAgent` | Un agent de démonstration |
 
-Pour l'utiliser :
+Pour les utiliser :
 
 1. Ouvrir la classe dans Eclipse.
 2. Faire un clic droit.
 3. Sélectionner **Run As → Java Application**.
 4. Suivre les instructions affichées dans la console.
 
-Le mot de passe est automatiquement haché avec BCrypt avant son insertion dans la base.
+Le mot de passe est automatiquement haché avec BCrypt avant son insertion dans la base. L'administrateur peut ensuite créer d'autres utilisateurs depuis *Gestion des utilisateurs*.
 
-Cette étape est utile lorsqu'on souhaite créer un compte administrateur sans importer les données de démonstration.
+## 10. Configuration de l'assistant IA
 
-## 9. Configuration de l'assistant IA
+L'application utilise Google Gemini pour l'assistant IA. Les variables d'environnement se définissent dans Eclipse : *Servers > Tomcat > Open launch configuration > Environment*.
 
-L'application utilise Google Gemini pour certaines fonctionnalités de l'assistant IA.
+| Variable | Obligatoire | Description |
+|---|---|---|
+| `GEMINI_API_KEY` | Oui, pour l'assistant IA | Clé obtenue sur https://aistudio.google.com/apikey |
+| `GEMINI_MODEL` | Non | Modèle Gemini à utiliser (`gemini-3.8-flash` par défaut) |
 
-Une clé API doit être configurée dans la variable d'environnement :
-
-```text
-GEMINI_API_KEY
-```
-
-Sans cette clé, les fonctionnalités dépendantes de l'API peuvent ne pas être disponibles.
+Sans cette clé, les fonctionnalités dépendantes de l'API ne sont pas disponibles.
 
 La clé API ne doit jamais être publiée sur GitHub.
 
-## 10. Stockage des justificatifs
+## 11. Stockage des justificatifs
 
 Les documents joints aux déclarations de sinistres sont stockés dans un dossier externe à la base de données.
 
@@ -248,7 +289,7 @@ Par défaut, le dossier utilisé est :
 ~/GestionAssurance-uploads
 ```
 
-Il est également possible de définir un autre emplacement avec la propriété Java :
+Il est également possible de définir un autre emplacement avec la propriété Java (à ajouter aux arguments de la JVM de Tomcat) :
 
 ```text
 -Dgestionassurance.uploads=/chemin/vers/le/dossier
@@ -264,7 +305,7 @@ Le dossier de stockage doit être accessible en lecture et en écriture par Tomc
 
 Il est recommandé de sauvegarder ce dossier en plus de la base MySQL.
 
-## 11. Compilation et lancement
+## 12. Compilation et lancement
 
 ### Compilation avec Maven
 
@@ -285,18 +326,18 @@ GestionAssurance/target/GestionAssurance.war
 1. Ouvrir la vue **Servers**.
 2. Ajouter un serveur Apache Tomcat 11.
 3. Configurer le chemin d'installation de Tomcat.
-4. Ajouter le projet `GestionAssurance` au serveur.
+4. Ajouter le projet `GestionAssurance` au serveur (ou clic droit sur le projet > **Run As → Run on Server**).
 5. Démarrer Tomcat.
 
-L'application sera généralement accessible à l'adresse :
+L'application est accessible à l'adresse :
 
 ```text
-http://localhost:8080/GestionAssurance/
+http://localhost:8080/GestionAssurance/accueil
 ```
 
 Le chemin exact dépend du contexte de déploiement configuré dans Tomcat.
 
-## 12. Problèmes fréquents
+## 13. Problèmes fréquents
 
 ### Erreur de connexion MySQL
 
@@ -327,7 +368,7 @@ Vérifier que :
 
 Vérifier que le dossier `GestionAssurance-uploads` existe et que Tomcat possède les droits nécessaires.
 
-## 13. Sauvegarde de la base de données
+## 14. Sauvegarde de la base de données
 
 Avant toute réinitialisation de la base :
 
@@ -336,3 +377,29 @@ Avant toute réinitialisation de la base :
 3. Sélectionner la base `gestion_assurance`.
 4. Choisir les tables à sauvegarder.
 5. Exporter vers un fichier SQL.
+
+## 15. Structure du dépôt
+
+```
+├── GestionAssurance/
+│   ├── database/            Schéma SQL, données initiales et de démonstration, migrations
+│   ├── src/main/java/       Code Java (model, dao, service, controller, filter, util)
+│   ├── src/main/resources/  hibernate.cfg.xml
+│   ├── src/main/webapp/     JSP, CSS, JS
+│   ├── src/test/java/       Programmes de test (connexion, Hibernate, contrats, paiements…)
+│   └── pom.xml
+├── schema.sql               Copie de GestionAssurance/database/schema.sql
+├── donnees_demo_gestion_assurance.sql   Copie du jeu de démonstration
+├── mcd v1.drawio            MCD (source draw.io)
+├── mcdJEE.png               MCD (image)
+└── mcdProjetJEE.png         MCD (image)
+```
+
+## 16. Équipe
+
+| Membre |
+|---|
+| Anaëlle |
+| Tom |
+| Léon |
+| Lorelle |
