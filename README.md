@@ -315,8 +315,6 @@ Si Hibernate signale une table ou une colonne manquante :
 - Vérifier que le nom de la base est correct.
 - Vérifier la correspondance entre les entités Java et les tables MySQL.
 
-Ne pas remplacer `validate` par `create` ou `create-drop` pour contourner une erreur, car cela peut entraîner la création ou la suppression de données.
-
 ### Problème de connexion à un compte
 
 Vérifier que :
@@ -338,15 +336,3 @@ Avant toute réinitialisation de la base :
 3. Sélectionner la base `gestion_assurance`.
 4. Choisir les tables à sauvegarder.
 5. Exporter vers un fichier SQL.
-
-Il est également nécessaire de sauvegarder le dossier contenant les justificatifs des sinistres.
-
----
-
-## 14. Dépôt GitHub
-
-Projet disponible sur GitHub :
-
-https://github.com/anailafah/ProjetJEE-GrpN
-
-**GestionAssurance — Application web de gestion d'assurance développée en Java JEE.**
