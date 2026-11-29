@@ -1,0 +1,13 @@
+# Build
+target/
+
+# Fichiers Eclipse propres à chaque poste (hors projet GestionAssurance)
+/.project
+/.metadata/
+
+# Config locale avec identifiants
+db.properties
+
+# OS
+.DS_Store
+Thumbs.db
